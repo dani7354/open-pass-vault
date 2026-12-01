@@ -1,17 +1,20 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Primitives;
 using OpenPassVault.API.Data.Entity;
 using OpenPassVault.API.Services.Interfaces;
 using OpenPassVault.Shared.DTO;
 using OpenPassVault.Shared.Services.Interfaces;
 using OpenPassVault.Shared.Validation.Attributes;
+using Constants = OpenPassVault.API.Shared.Constants;
 
 namespace OpenPassVault.API.Controllers;
 
 [Route("api/auth")]
 [ApiController]
+[EnableRateLimiting(Constants.Policy.AuthRateLimitingPolicy)]
 [Authorize]
 public sealed class AuthController(
     ILogger<AuthController> logger,
@@ -21,7 +24,6 @@ public sealed class AuthController(
     ICsrfTokenService csrfTokenService,
     ICaptchaService captchaService) : ControllerBase
 {
-    
     [AllowAnonymous]
     [HttpPost("login")]
     public async Task<IActionResult> Login([FromBody]LoginRequest loginRequest)
@@ -49,7 +51,7 @@ public sealed class AuthController(
 
             var sessionId = Guid.NewGuid().ToString();
             var csrfToken =  await csrfTokenService.GenerateToken(sessionId);
-            Response.Headers[Shared.Constants.Headers.CsrfToken] = new StringValues(csrfToken);
+            Response.Headers[Constants.Headers.CsrfToken] = new StringValues(csrfToken);
             var cookieOptions = new CookieOptions
             {
                 HttpOnly = false,
@@ -59,7 +61,7 @@ public sealed class AuthController(
                 Expires = DateTimeOffset.Now.AddDays(accessTokenService.TokenExpirationDays),
                 Path = "/"
             };
-            Response.Cookies.Append(Shared.Constants.Cookies.CsrfToken, csrfToken, cookieOptions);
+            Response.Cookies.Append(Constants.Cookies.CsrfToken, csrfToken, cookieOptions);
             
             var token = accessTokenService.CreateToken(user, sessionId, userClaims);
             var tokenResponse = new TokenResponse {Token = token};

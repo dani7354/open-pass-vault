@@ -75,6 +75,7 @@ public class Startup
         services.AddScoped<ICsrfTokenService, CsrfTokenService>();
         services.AddScoped<CsrfProtection>();
         services.AddSingleton<SecurityHeaders>();
+        services.AddSingleton<IRateLimitingService, RateLimitingService>();
     }
 
     private void ConfigureAuthentication(IServiceCollection services)
@@ -120,9 +121,11 @@ public class Startup
     private void ConfigureRateLimiting(IServiceCollection services)
     {
         services.AddSingleton<SecretRateLimitingPolicy>();
+        services.AddSingleton<AuthRateLimitingPolicy>();
         services.AddRateLimiter(options =>
         {
             options.AddPolicy<string, SecretRateLimitingPolicy>(Constants.Policy.SecretRateLimitPolicy);
+            options.AddPolicy<string, AuthRateLimitingPolicy>(Constants.Policy.AuthRateLimitingPolicy);
         });
     }
 
