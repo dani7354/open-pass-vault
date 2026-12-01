@@ -135,11 +135,11 @@ public class Startup
         app.UseCsrfProtection();
         app.UseCors();
         app.UseRouting();
+        app.UseAuthentication();
         
         if (env.IsProduction())
             app.UseRateLimiter();
         
-        app.UseAuthentication();
         app.UseAuthorization();
         
         app.UseEndpoints(endpoints =>
