@@ -1,17 +1,20 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using OpenPassVault.API.Data.Entity;
 using OpenPassVault.API.Data.Exceptions;
 using OpenPassVault.API.Services.Interfaces;
 using OpenPassVault.Shared.DTO;
 using OpenPassVault.Shared.Validation.Attributes;
+using Constants = OpenPassVault.API.Shared.Constants;
 using Secret = OpenPassVault.API.Data.Entity.Secret;
 
 namespace OpenPassVault.API.Controllers;
 
 [Route("api/secrets")]
 [ApiController]
+[EnableRateLimiting(Constants.Policy.SecretRateLimitPolicy)]
 [Authorize]
 public sealed class SecretController(
     ISecretService secretService, 

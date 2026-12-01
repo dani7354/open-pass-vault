@@ -8,12 +8,14 @@ using OpenPassVault.API.Data.Interfaces;
 using OpenPassVault.API.Data.Repository;
 using OpenPassVault.API.Helpers;
 using OpenPassVault.API.Middleware;
+using OpenPassVault.API.Policies;
 using OpenPassVault.API.Services;
 using OpenPassVault.API.Services.Interfaces;
 using OpenPassVault.Shared.Crypto;
 using OpenPassVault.Shared.Crypto.Interfaces;
 using OpenPassVault.Shared.Services;
 using OpenPassVault.Shared.Services.Interfaces;
+using Constants = OpenPassVault.API.Shared.Constants;
 
 namespace OpenPassVault.API;
 
@@ -53,6 +55,7 @@ public class Startup
         
         ConfigureWebSecurityServices(services);
         ConfigureAuthentication(services);
+        ConfigureRateLimiting(services);
     }
 
     private void ConfigureWebSecurityServices(IServiceCollection services)
@@ -72,6 +75,7 @@ public class Startup
         services.AddScoped<ICsrfTokenService, CsrfTokenService>();
         services.AddScoped<CsrfProtection>();
         services.AddSingleton<SecurityHeaders>();
+        services.AddSingleton<IRateLimitingService, RateLimitingService>();
     }
 
     private void ConfigureAuthentication(IServiceCollection services)
@@ -113,6 +117,17 @@ public class Startup
             };
         });
     }
+    
+    private void ConfigureRateLimiting(IServiceCollection services)
+    {
+        services.AddSingleton<SecretRateLimitingPolicy>();
+        services.AddSingleton<AuthRateLimitingPolicy>();
+        services.AddRateLimiter(options =>
+        {
+            options.AddPolicy<string, SecretRateLimitingPolicy>(Constants.Policy.SecretRateLimitPolicy);
+            options.AddPolicy<string, AuthRateLimitingPolicy>(Constants.Policy.AuthRateLimitingPolicy);
+        });
+    }
 
     public void Configure(IApplicationBuilder app, IWebHostEnvironment env)
     {
@@ -121,14 +136,17 @@ public class Startup
         app.UseCors();
         app.UseRouting();
         app.UseAuthentication();
+        
+        if (env.IsProduction())
+            app.UseRateLimiter();
+        
         app.UseAuthorization();
+        
         app.UseEndpoints(endpoints =>
         {
             endpoints.MapControllers();
             if (env.IsDevelopment())
-            {
                 endpoints.MapOpenApi();
-            }
         });
     }
 }
