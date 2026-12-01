@@ -20,11 +20,22 @@ RUN dotnet publish OpenPassVault.API.csproj -c Release -o /app/publish --no-rest
 
 FROM base AS final
 
+ARG USER=openpassvault
+ARG GROUPNAME=$USER
+ARG UID=4444
+ARG GID=7777
+
 # Install dependencies for SkiaSharp, see https://stackoverflow.com/questions/74063162/deploy-skiasharp-on-a-container-running-net-6-alpine-linux
 RUN apt update && \
     apt install -y libfontconfig1 libice6 libsm6 && \
     apt clean
 
+RUN groupadd --system --gid $GID $GROUPNAME && \
+    useradd --system --no-create-home --uid $UID --gid $GID --shell /usr/sbin/nologin $USER
+    
 WORKDIR /app
 COPY --from=publish /app/publish .
+RUN chown -R $USER:$GROUPNAME /app
+
+USER $USER
 ENTRYPOINT ["dotnet", "OpenPassVault.API.dll"]

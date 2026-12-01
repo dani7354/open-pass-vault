@@ -1,0 +1,52 @@
+---
+- name: Create user account for OpenPassVault
+  hosts: localhost
+  become: true
+
+  vars:
+    user: openpassvault
+    groupname: openpassvault
+    uid: 4444
+    gid: 7777
+    app_dir: /opt/openpassvault # change me
+
+  tasks:
+    - name: Create group for OpenPassVault
+      ansible.builtin.group:
+        name: "{{ groupname }}"
+        gid: "{{ gid }}"
+    
+    - name: Add new user and set shell
+      ansible.builtin.user:
+        name: "{{ user }}"
+        uid: "{{ uid }}"
+        group: "{{ groupname }}"
+        create_home: no
+        shell: /bin/bash
+
+    - name: Set permissions on home directory
+      ansible.builtin.file:
+        state: directory
+        path: "/home/{{ user }}"
+        owner: "{{ user }}"
+        groups: "{{ groupname }},docker"
+        append: yes
+        mode: 0750
+        recurse: yes
+        
+    - name: Ensure application directory exists
+      ansible.builtin.file:
+        state: directory
+        path: "{{ app_dir }}"
+        owner: "{{ user }}"
+        group: "{{ groupname }}"
+        mode: 0750
+        
+    - name: Set permissions on application directory
+      ansible.builtin.file:
+        state: directory
+        path: "{{ app_dir }}"
+        owner: "{{ user }}"
+        group: "{{ groupname }}"
+        mode: 0750
+        recurse: yes
