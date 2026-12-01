@@ -1,3 +1,4 @@
+using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using OpenPassVault.API.Data.Entity;
@@ -53,6 +54,7 @@ public class Startup
         
         ConfigureWebSecurityServices(services);
         ConfigureAuthentication(services);
+        ConfigureRateLimiting(services);
     }
 
     private void ConfigureWebSecurityServices(IServiceCollection services)
@@ -111,6 +113,28 @@ public class Startup
                 RequireExpirationTime = true,
                 ValidateLifetime = true
             };
+        });
+    }
+
+    private void ConfigureRateLimiting(IServiceCollection services)
+    {
+        const int maxRequestsPerSecond = 10;
+        
+        services.AddRateLimiter(options =>
+        {
+            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
+            {
+                var clientIp = context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+                return RateLimitPartition.GetFixedWindowLimiter(clientIp, _ => new FixedWindowRateLimiterOptions
+                {
+                    AutoReplenishment = true,
+                    PermitLimit = maxRequestsPerSecond,
+                    Window = TimeSpan.FromSeconds(1),
+                    QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                    QueueLimit = 0
+                });
+            });
         });
     }
 
