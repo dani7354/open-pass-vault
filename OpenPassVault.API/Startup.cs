@@ -1,4 +1,3 @@
-using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using OpenPassVault.API.Data.Entity;
@@ -9,12 +8,14 @@ using OpenPassVault.API.Data.Interfaces;
 using OpenPassVault.API.Data.Repository;
 using OpenPassVault.API.Helpers;
 using OpenPassVault.API.Middleware;
+using OpenPassVault.API.Policies;
 using OpenPassVault.API.Services;
 using OpenPassVault.API.Services.Interfaces;
 using OpenPassVault.Shared.Crypto;
 using OpenPassVault.Shared.Crypto.Interfaces;
 using OpenPassVault.Shared.Services;
 using OpenPassVault.Shared.Services.Interfaces;
+using Constants = OpenPassVault.API.Shared.Constants;
 
 namespace OpenPassVault.API;
 
@@ -115,26 +116,13 @@ public class Startup
             };
         });
     }
-
+    
     private void ConfigureRateLimiting(IServiceCollection services)
     {
-        const int maxRequestsPerSecond = 10;
-        
+        services.AddSingleton<SecretRateLimitingPolicy>();
         services.AddRateLimiter(options =>
         {
-            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-            options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
-            {
-                var clientIp = context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
-                return RateLimitPartition.GetFixedWindowLimiter(clientIp, _ => new FixedWindowRateLimiterOptions
-                {
-                    AutoReplenishment = true,
-                    PermitLimit = maxRequestsPerSecond,
-                    Window = TimeSpan.FromSeconds(1),
-                    QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
-                    QueueLimit = 0
-                });
-            });
+            options.AddPolicy<string, SecretRateLimitingPolicy>(Constants.Policy.SecretRateLimitPolicy);
         });
     }
 
@@ -144,6 +132,7 @@ public class Startup
         app.UseCsrfProtection();
         app.UseCors();
         app.UseRouting();
+        app.UseRateLimiter();
         app.UseAuthentication();
         app.UseAuthorization();
         app.UseEndpoints(endpoints =>

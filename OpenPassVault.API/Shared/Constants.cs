@@ -16,4 +16,9 @@ public static class Constants
     {
         public const string CsrfToken = "X-CSRF-Token";
     }
+
+    public static class Policy
+    {
+        public const string SecretRateLimitPolicy = "SecretRateLimitPolicy";
+    }
 }
