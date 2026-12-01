@@ -135,16 +135,17 @@ public class Startup
         app.UseCsrfProtection();
         app.UseCors();
         app.UseRouting();
-        app.UseRateLimiter();
         app.UseAuthentication();
         app.UseAuthorization();
+        
+        if (env.IsProduction())
+            app.UseRateLimiter();
+        
         app.UseEndpoints(endpoints =>
         {
             endpoints.MapControllers();
             if (env.IsDevelopment())
-            {
                 endpoints.MapOpenApi();
-            }
         });
     }
 }
