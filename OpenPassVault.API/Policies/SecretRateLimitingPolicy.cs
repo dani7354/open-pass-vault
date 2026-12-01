@@ -5,7 +5,7 @@ namespace OpenPassVault.API.Policies;
 
 public class SecretRateLimitingPolicy : IRateLimiterPolicy<string>
 {
-    private const int MaxRequestsPerSecondAuthenticated = 10;
+    private const int MaxRequestsPerSecondAuthenticated = 5;
     private const int MaxRequestsPerSecondUnauthenticated = 1;
     
     private const string DefaultIpAddress = "unknown";
