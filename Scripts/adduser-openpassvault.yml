@@ -20,7 +20,8 @@
       ansible.builtin.user:
         name: "{{ user }}"
         uid: "{{ uid }}"
-        group: "{{ groupname }}"
+        groups: "{{ groupname }},docker"
+        append: yes
         create_home: no
         shell: /bin/bash
 
@@ -29,8 +30,7 @@
         state: directory
         path: "/home/{{ user }}"
         owner: "{{ user }}"
-        groups: "{{ groupname }},docker"
-        append: yes
+        group: "{{ groupname }}"
         mode: 0750
         recurse: yes
         
