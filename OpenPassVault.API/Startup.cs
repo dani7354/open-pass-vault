@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.HttpLogging;
 using OpenPassVault.API.Data.Entity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -39,7 +40,7 @@ public class Startup
                                             System.Security.Authentication.SslProtocols.Tls13;
             });
         });
-
+        
         services.AddOpenApi();
         services.AddControllers();
         services.AddEndpointsApiExplorer();
@@ -53,9 +54,36 @@ public class Startup
         services.AddScoped<ISecretRepository, SecretRepository>();
         services.AddScoped<ISecretService, SecretService>();
         
+        ConfigureHttpLogging(services);
         ConfigureWebSecurityServices(services);
         ConfigureAuthentication(services);
         ConfigureRateLimiting(services);
+    }
+    
+    private void ConfigureHttpLogging(IServiceCollection services)
+    {
+        services.AddHttpLogging(options =>
+        {   
+            options.LoggingFields = HttpLoggingFields.RequestPropertiesAndHeaders 
+                                    | HttpLoggingFields.ResponsePropertiesAndHeaders;
+            
+            options.RequestHeaders.Clear();
+            options.RequestHeaders.Add(Constants.LoggingParameter.Protocol);
+            options.RequestHeaders.Add(Constants.LoggingParameter.UserAgent);
+            options.RequestHeaders.Add(Constants.LoggingParameter.Method);
+            options.RequestHeaders.Add(Constants.LoggingParameter.Scheme);
+            options.RequestHeaders.Add(Constants.LoggingParameter.Path);
+            options.RequestHeaders.Add(Constants.LoggingParameter.AcceptLanguage);
+            options.RequestHeaders.Add(Constants.LoggingParameter.Accept);
+            options.RequestHeaders.Add(Constants.LoggingParameter.Host);
+            
+            options.ResponseHeaders.Clear();
+            options.ResponseHeaders.Add(Constants.LoggingParameter.ContentType);
+            options.ResponseHeaders.Add(Constants.LoggingParameter.StatusCode);
+        });
+        
+        services.AddHttpLoggingInterceptor<ClientIpLoggingInterceptor>();
+        services.AddHttpLoggingInterceptor<TimestampLoggingInterceptor>();
     }
 
     private void ConfigureWebSecurityServices(IServiceCollection services)
@@ -131,6 +159,7 @@ public class Startup
 
     public void Configure(IApplicationBuilder app, IWebHostEnvironment env)
     {
+        app.UseHttpLogging();
         app.UseSecurityHeaders();
         app.UseCsrfProtection();
         app.UseCors();
