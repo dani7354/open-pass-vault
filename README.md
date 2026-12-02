@@ -21,13 +21,17 @@ MYSQL_DATABASE=OpenPassVault
 MYSQL_USER=
 MYSQL_PASSWORD=
 
-CORS_ALLOWED_ORIGINS=https://localhost
-JWT_SIGNING_KEY=
-JWT_AUDIENCE=
+CSRF_TOKEN_KEY=<64 bytes hex>
+JWT_SIGNING_KEY=<128 bytes hex>
+JWT_AUDIENCE=localhost
 JWT_ISSUER=OpenPassVault
+
 ASPNETCORE_URLS=https://+:8080
+ASPNETCORE_ENVIRONMENT=Development
 ASPNETCORE_Kestrel__Certificates__Default__Password=
 ASPNETCORE_Kestrel__Certificates__Default__Path=Docker/certs/certificate.pfx
+
+CORS_ALLOWED_ORIGINS=https://<host>:8443
 ```
 
 ### MySQL .env
@@ -51,3 +55,20 @@ The Nginx server serving the Blazor app (OpenPassVault.Web) needs certificates i
 Build and run the two services with the following docker compose command:
 
 `$ docker compose -f compose.yaml -f compose.dev.yaml up --build`
+
+
+## Setup prod environment
+
+### Configuration
+Same as above, but with production settings in the .env files. Also there are a few things to consider when running in production:
+
+Remember to update the `OpenPassVault.Web/wwwroot/appsettings.Production.json` file with the correct API base URL.
+
+
+### Generate a self-signed certificate for production
+
+´$ openssl req -newkey rsa:4096 -x509 -sha256 -days 3650 -noenc -out Docker/certs/certificate.pem -keyout Docker/certs/key.pem´
+
+Generate a PFX file for the web API:
+`$ openssl pkcs12 -export -out Docker/certs/certificate.pfx -inkey Docker/certs/key.pem -in Docker/certs/certificate.pem`
+Please update the `ASPNETCORE_Kestrel__Certificates__Default__Password` environment variable in the web API .env file with the password used to generate the PFX file.
