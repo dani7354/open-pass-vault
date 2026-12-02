@@ -7,7 +7,15 @@ services:
     build:
       context: ./
       dockerfile: Docker/web.Dockerfile
+    ports:
+      - "443:443"
+      - "80:80"
   api:
     build:
       context: ./
       dockerfile: Docker/api.Dockerfile
+    ports:
+      - "8443:8443"
+  db:
+    ports:
+      - "3306:3306"

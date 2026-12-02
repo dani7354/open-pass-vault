@@ -67,8 +67,10 @@ Remember to update the `OpenPassVault.Web/wwwroot/appsettings.Production.json` f
 
 ### Generate a self-signed certificate for production
 
-´$ openssl req -newkey rsa:4096 -x509 -sha256 -days 3650 -noenc -out Docker/certs/certificate.pem -keyout Docker/certs/key.pem´
+`$ openssl req -newkey rsa:4096 -x509 -sha256 -days 3650 -noenc -out Docker/certs/certificate.pem -keyout Docker/certs/key.pem`
 
 Generate a PFX file for the web API:
+
 `$ openssl pkcs12 -export -out Docker/certs/certificate.pfx -inkey Docker/certs/key.pem -in Docker/certs/certificate.pem`
+
 Please update the `ASPNETCORE_Kestrel__Certificates__Default__Password` environment variable in the web API .env file with the password used to generate the PFX file.

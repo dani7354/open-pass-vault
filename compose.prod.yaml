@@ -5,7 +5,12 @@ networks:
 services:
   web:
     image: dsp8ef9/openpassvault_web:0.5.8
+    ports:
+      - "8443:8443"
   api:
     image: dsp8ef9/openpassvault_api:0.5.8
+    ports:
+      - "443:443"
+      - "80:80"
   db:
     image: mysql:8.4.7

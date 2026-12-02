@@ -8,9 +8,6 @@ services:
     restart: always
     volumes:
       - ./Docker/certs/:/etc/nginx/tls/:ro
-    ports:
-      - "443:443"
-      - "80:80"
     depends_on:
       - api
     networks:
@@ -22,8 +19,6 @@ services:
     env_file: Docker/api.env
     volumes:
       - ./Docker/certs/:/certs/:ro
-    ports:
-      - "8443:8443"
     depends_on:
       - db
     networks:
@@ -33,8 +28,6 @@ services:
     image: mysql:9.7
     restart: always
     env_file: Docker/db.env
-    ports:
-      - "3306:3306"
     volumes:
       - ./Docker/db/data:/var/lib/mysql
       - ./Docker/db/init:/docker-entrypoint-initdb.d:ro
