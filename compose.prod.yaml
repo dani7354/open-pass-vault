@@ -4,11 +4,11 @@ networks:
     attachable: false
 services:
   web:
-    image: dsp8ef9/openpassvault_web:0.5.8
+    image: dsp8ef9/openpassvault_web:0.9.29
     ports:
       - "8443:8443"
   api:
-    image: dsp8ef9/openpassvault_api:0.5.8
+    image: dsp8ef9/openpassvault_api:0.9.29
     ports:
       - "443:443"
       - "80:80"
