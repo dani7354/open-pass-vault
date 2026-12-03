@@ -3,6 +3,7 @@
 @attribute [Authorize]
 
 @inject ISecretService SecretService
+@inject IJSRuntime JsRuntime
 
 <PageTitle>Passwords</PageTitle>
 
@@ -31,8 +32,11 @@
                 <td>
                     <button class="btn btn-sm btn-primary" disabled="@_busy" 
                             onclick="@(async () => await DecryptAndShowSecret(s.Id))">Vis</button>
+                    <button class="btn btn-sm btn-secondary" disabled="@_busy" 
+                            onclick="@(async () => await AddToClipboard(s.Id))">Kopiér</button>
                     <button class="btn btn-sm btn-danger" disabled="@_busy" 
                             onclick="@(async () => await DeleteSecret(s.Id))">Slet</button>
+                    
                 </td>
             </tr>
         }
@@ -66,6 +70,29 @@ else
         catch
         {
             errorMessage = "Fejl ved indlæsning af passwords. Kom igen en anden gang.";
+            StateHasChanged();
+        }
+        finally
+        {
+            SetBusyState(false);
+        }
+    }
+    
+    private async Task AddToClipboard(string secretId)
+    {
+        try
+        {
+            SetBusyState(true);
+            var secret = await SecretService.GetSecret(secretId);
+            if (secret == null)
+                return;
+
+            var decryptedSecret = await SecretService.DecryptSecretContent(secret.Content);
+            await JsRuntime.InvokeVoidAsync("navigator.clipboard.writeText", decryptedSecret);
+        }
+        catch
+        {
+            errorMessage = "En fejl opstod under kopiering af password. Prøv igen.";
             StateHasChanged();
         }
         finally
