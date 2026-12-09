@@ -18,7 +18,6 @@
             <th aria-label="Navn">Navn</th>
             <th aria-label="Type">Type</th>
             <th aria-label="Brugernavn">Brugernavn</th>
-            <th aria-label="Password">Secret</th>
             <th></th>
         </tr>
         </thead>
@@ -29,17 +28,13 @@
                 <td>@HttpUtility.HtmlEncode(s.Name)</td>
                 <td>@_secretTypeTranslations[s.Type]</td>
                 <td>@HttpUtility.HtmlEncode(s.Username)</td>
-                <td>@HttpUtility.HtmlEncode(s.ContentDecrypted)</td>
                 <td>
-                    <button class="btn btn-sm btn-primary" disabled="@_busy" 
-                            onclick="@(async () => await DecryptAndShowSecret(s.Id))">Vis</button>
                     <button class="btn btn-sm btn-secondary" disabled="@_busy" 
                             onclick="@(() => UpdateSecret(s.Id))">Opdatér</button>
                     <button class="btn btn-sm btn-secondary" disabled="@_busy" 
                             onclick="@(async () => await AddToClipboard(s.Id))">Kopiér</button>
                     <button class="btn btn-sm btn-danger" disabled="@_busy" 
                             onclick="@(async () => await DeleteSecret(s.Id))">Slet</button>
-                    
                 </td>
             </tr>
         }
@@ -103,34 +98,6 @@ else
         }
     }
 
-    private async Task DecryptAndShowSecret(string secretId)
-    {
-        try
-        {
-            SetBusyState(true);
-            var secret = await SecretService.GetSecret(secretId);
-            if (secret == null)
-                return;
-
-            var decryptedSecret = await SecretService.DecryptSecretContent(secret.Content);
-            var secretToUpdate = _secrets?.FirstOrDefault(x => x.Id == secretId);
-            if (secretToUpdate != null)
-            {
-                secretToUpdate.ContentDecrypted = decryptedSecret;
-                StateHasChanged();
-            }
-        }
-        catch
-        {
-            errorMessage = "En fejl opstod under dekryptering af password. Prøv igen.";
-            StateHasChanged();
-        }
-        finally
-        {
-            SetBusyState(false);
-        }
-    }
-    
     private async Task DeleteSecret(string secretId)
     {
         var secretName = _secrets?.FirstOrDefault(x => x.Id == secretId)?.Name;
