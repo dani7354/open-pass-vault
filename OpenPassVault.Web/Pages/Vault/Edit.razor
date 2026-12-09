@@ -1,14 +1,12 @@
 @page "/vault/edit/{secretId:guid}"
 @using OpenPassVault.Web.Pages.Vault.Components
-@using OpenPassVault.Web.Services.Exceptions
 
 @inject ISecretService SecretService
 @inject NavigationManager NavigationManager
-@inject ApiAuthenticationStateProvider AuthenticationStateProvider
 
 @attribute [Authorize]
 
-<PageTitle>Ændr password</PageTitle>
+<PageTitle>Opdatér password</PageTitle>
 
 <ErrorAlert ErrorMessage="@errorMessage"></ErrorAlert>
 
@@ -58,7 +56,7 @@
                 NavigationManager.NavigateTo(Urls.VaultIndex);
             }
         }
-        catch (Exception ex)
+        catch (Exception)
         {
             errorMessage = $"Failed to update secret with ID {secretId}";
         }
