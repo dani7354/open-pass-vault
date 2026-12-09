@@ -44,25 +44,53 @@ public class SecretService(
         }
     }
 
-    public async Task CreateSecret(SecretCreateViewModel secretCreateViewModel)
+    public async Task CreateSecret(SecretCreateEditViewModel secretCreateEditViewModel)
     {
         var masterPassword = await masterPasswordStorage.GetMasterPassword();
         if (string.IsNullOrEmpty(masterPassword))
             throw new AuthenticationException();
 
-        var encryptedContent =  await encryptionService.Encrypt(secretCreateViewModel.ContentPlain, masterPassword);
+        var encryptedContent =  await encryptionService.Encrypt(secretCreateEditViewModel.ContentPlain, masterPassword);
         var secretRequest = new SecretCreateRequest
         {
-            Name = secretCreateViewModel.Name,
-            Description = secretCreateViewModel.Description,
-            Username = secretCreateViewModel.Username,
-            Type = secretCreateViewModel.Type,
+            Name = secretCreateEditViewModel.Name,
+            Description = secretCreateEditViewModel.Description,
+            Username = secretCreateEditViewModel.Username,
+            Type = secretCreateEditViewModel.Type,
             Content = encryptedContent
         };
         
         try
         {
             await httpApiService.PostAsync<SecretDetailsResponse>(BaseUrl, secretRequest);
+        }
+        catch (ApiRequestUnauthorizedException)
+        {
+            await authenticationStateProvider.Logout();
+        }
+    }
+    
+    public async Task UpdateSecret(string id, SecretCreateEditViewModel secretCreateEditViewModel)
+    {
+        var masterPassword = await masterPasswordStorage.GetMasterPassword();
+        if (string.IsNullOrEmpty(masterPassword))
+            throw new AuthenticationException();
+
+        var encryptedContent =  await encryptionService.Encrypt(
+            secretCreateEditViewModel.ContentPlain, masterPassword);
+        var secretRequest = new SecretUpdateRequest
+        {
+            Id = id,
+            Name = secretCreateEditViewModel.Name,
+            Description = secretCreateEditViewModel.Description,
+            Username = secretCreateEditViewModel.Username,
+            Type = secretCreateEditViewModel.Type,
+            Content = encryptedContent
+        };
+        
+        try
+        {
+            await httpApiService.PutAsync<SecretDetailsResponse>($"{BaseUrl}/{id}", secretRequest);
         }
         catch (ApiRequestUnauthorizedException)
         {

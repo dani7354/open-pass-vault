@@ -3,6 +3,7 @@
 @attribute [Authorize]
 
 @inject ISecretService SecretService
+@inject NavigationManager NavigationManager
 @inject IJSRuntime JsRuntime
 
 <PageTitle>Passwords</PageTitle>
@@ -33,6 +34,8 @@
                     <button class="btn btn-sm btn-primary" disabled="@_busy" 
                             onclick="@(async () => await DecryptAndShowSecret(s.Id))">Vis</button>
                     <button class="btn btn-sm btn-secondary" disabled="@_busy" 
+                            onclick="@(() => UpdateSecret(s.Id))">Opdatér</button>
+                    <button class="btn btn-sm btn-secondary" disabled="@_busy" 
                             onclick="@(async () => await AddToClipboard(s.Id))">Kopiér</button>
                     <button class="btn btn-sm btn-danger" disabled="@_busy" 
                             onclick="@(async () => await DeleteSecret(s.Id))">Slet</button>
@@ -50,7 +53,7 @@ else
     </div>
 }
 <button class="btn btn-secondary" disabled="@_busy" onclick="@(async () => await RefreshSecrets())">Opdatér</button>
-<NavLink class="btn btn-primary" disabled="@_busy" href="/vault/create">Opret</NavLink>
+<NavLink class="btn btn-primary" disabled="@_busy" href="@Urls.VaultCreate">Opret</NavLink>
 
 @code {
     private bool _busy;
@@ -70,7 +73,6 @@ else
         catch
         {
             errorMessage = "Fejl ved indlæsning af passwords. Kom igen en anden gang.";
-            StateHasChanged();
         }
         finally
         {
@@ -131,6 +133,12 @@ else
     
     private async Task DeleteSecret(string secretId)
     {
+        var secretName = _secrets?.FirstOrDefault(x => x.Id == secretId)?.Name;
+        var confirmed = await JsRuntime.InvokeAsync<bool>(
+            "confirm", $"Er du sikker på, at du vil slette \"{secretName}\"?");
+        if (!confirmed)
+            return;
+        
         try
         {
             SetBusyState(true);
@@ -141,6 +149,23 @@ else
         {
             errorMessage = "En fejl opstod under sletning af password. Prøv igen.";
             StateHasChanged();
+        }
+        finally
+        {
+            SetBusyState(false);
+        }
+    }
+
+    private void UpdateSecret(string secretId)
+    {
+        try
+        {
+            SetBusyState(true);
+            NavigationManager.NavigateTo($"{Urls.VaultEdit}/{secretId}");
+        }
+        catch (Exception)
+        {
+            errorMessage = "En fejl opstod under opdatering af password. Prøv igen.";
         }
         finally
         {

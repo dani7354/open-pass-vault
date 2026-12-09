@@ -7,7 +7,8 @@ public interface ISecretService
 {
     Task<IList<SecretListItemResponse>> ListSecrets();
     Task<SecretDetailsResponse?> GetSecret(string id);
-    Task CreateSecret(SecretCreateViewModel secretCreateViewModel);
+    Task CreateSecret(SecretCreateEditViewModel secretCreateEditViewModel);
+    Task UpdateSecret(string id, SecretCreateEditViewModel secretCreateEditViewModel);
     Task DeleteSecret(string id);
     Task<string> DecryptSecretContent(string content);
     Task ReencryptAllSecrets(string oldMasterPassword, string newMasterPassword);
