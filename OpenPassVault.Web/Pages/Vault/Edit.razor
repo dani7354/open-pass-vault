@@ -25,25 +25,39 @@
 
     protected override async Task OnInitializedAsync()
     {
-        if (!secretId.HasValue)
-            NavigationManager.NotFound();
-        
-        var secret = await SecretService.GetSecret(secretId.Value.ToString());
-        if (secret is null)
-            NavigationManager.NotFound();
-        
-        var decryptedSecretContent = await SecretService.DecryptSecretContent(secret.Content);
-        
-        model = new SecretCreateEditViewModel
+        try
         {
-            ContentPlain = decryptedSecretContent,
-            Description = secret.Description,
-            Name = secret.Name,
-            Type = secret.Type,
-            Username = secret.Username
-        };
+            if (!secretId.HasValue)
+            {
+                NavigationManager.NotFound();
+                return;
+            }
         
-        await base.OnInitializedAsync();
+            var secret = await SecretService.GetSecret(secretId.Value.ToString());
+            if (secret is null)
+            {
+                NavigationManager.NotFound();
+                return;
+            }
+        
+            var decryptedSecretContent = await SecretService.DecryptSecretContent(secret.Content);
+        
+            model = new SecretCreateEditViewModel
+            {
+                ContentPlain = decryptedSecretContent,
+                Description = secret.Description,
+                Name = secret.Name,
+                Type = secret.Type,
+                Username = secret.Username
+            };
+        
+            await base.OnInitializedAsync();
+
+        }
+        catch (Exception e)
+        {
+            errorMessage = $"Failed to load secret with ID {secretId}: {e.Message}";
+        }
     }
 
     private async Task UpdateSecret(EditContext editContext)
@@ -56,9 +70,9 @@
                 NavigationManager.NavigateTo(Urls.VaultIndex);
             }
         }
-        catch (Exception)
+        catch (Exception e)
         {
-            errorMessage = $"Failed to update secret with ID {secretId}";
+            errorMessage = $"Failed to update secret with ID {secretId}: {e.Message}";
         }
     }
     
