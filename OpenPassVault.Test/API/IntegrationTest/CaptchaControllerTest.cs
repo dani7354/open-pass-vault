@@ -1,4 +1,3 @@
-using System.Net.Http.Json;
 using OpenPassVault.Shared.DTO;
 using OpenPassVault.Test.API.Setup;
 

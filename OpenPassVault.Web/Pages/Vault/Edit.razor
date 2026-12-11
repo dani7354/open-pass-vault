@@ -1,0 +1,79 @@
+@page "/vault/edit/{secretId:guid}"
+@using OpenPassVault.Web.Pages.Vault.Components
+
+@inject ISecretService SecretService
+@inject NavigationManager NavigationManager
+
+@attribute [Authorize]
+
+<PageTitle>Opdatér password</PageTitle>
+
+<ErrorAlert ErrorMessage="@errorMessage"></ErrorAlert>
+
+<SecretForm 
+    OnValidSubmit="@UpdateSecret"
+    Model="model" 
+    SubmitButtonText="@SecretSubmitButtonText.Update"
+    HeaderText="@SecretFormHeaderText.Update"></SecretForm>
+
+@code {
+    [Parameter] 
+    public Guid? secretId { get; set; }
+
+    private SecretCreateEditViewModel? model;
+    private string? errorMessage; 
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            if (!secretId.HasValue)
+            {
+                NavigationManager.NotFound();
+                return;
+            }
+        
+            var secret = await SecretService.GetSecret(secretId.Value.ToString());
+            if (secret is null)
+            {
+                NavigationManager.NotFound();
+                return;
+            }
+        
+            var decryptedSecretContent = await SecretService.DecryptSecretContent(secret.Content);
+        
+            model = new SecretCreateEditViewModel
+            {
+                ContentPlain = decryptedSecretContent,
+                Description = secret.Description,
+                Name = secret.Name,
+                Type = secret.Type,
+                Username = secret.Username
+            };
+        
+            await base.OnInitializedAsync();
+
+        }
+        catch (Exception e)
+        {
+            errorMessage = $"Failed to load secret with ID {secretId}: {e.Message}";
+        }
+    }
+
+    private async Task UpdateSecret(EditContext editContext)
+    {
+        try
+        {
+            if (editContext.Model is SecretCreateEditViewModel secret)
+            {
+                await SecretService.UpdateSecret(secretId.ToString(), secret);
+                NavigationManager.NavigateTo(Urls.VaultIndex);
+            }
+        }
+        catch (Exception e)
+        {
+            errorMessage = $"Failed to update secret with ID {secretId}: {e.Message}";
+        }
+    }
+    
+}

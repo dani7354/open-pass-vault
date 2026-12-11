@@ -3,6 +3,8 @@
 @attribute [Authorize]
 
 @inject ISecretService SecretService
+@inject NavigationManager NavigationManager
+@inject IJSRuntime JsRuntime
 
 <PageTitle>Passwords</PageTitle>
 
@@ -16,7 +18,6 @@
             <th aria-label="Navn">Navn</th>
             <th aria-label="Type">Type</th>
             <th aria-label="Brugernavn">Brugernavn</th>
-            <th aria-label="Password">Secret</th>
             <th></th>
         </tr>
         </thead>
@@ -27,10 +28,11 @@
                 <td>@HttpUtility.HtmlEncode(s.Name)</td>
                 <td>@_secretTypeTranslations[s.Type]</td>
                 <td>@HttpUtility.HtmlEncode(s.Username)</td>
-                <td>@HttpUtility.HtmlEncode(s.ContentDecrypted)</td>
                 <td>
-                    <button class="btn btn-sm btn-primary" disabled="@_busy" 
-                            onclick="@(async () => await DecryptAndShowSecret(s.Id))">Vis</button>
+                    <button class="btn btn-sm btn-secondary" disabled="@_busy" 
+                            onclick="@(() => UpdateSecret(s.Id))">Opdatér</button>
+                    <button class="btn btn-sm btn-secondary" disabled="@_busy" 
+                            onclick="@(async () => await AddToClipboard(s.Id))">Kopiér</button>
                     <button class="btn btn-sm btn-danger" disabled="@_busy" 
                             onclick="@(async () => await DeleteSecret(s.Id))">Slet</button>
                 </td>
@@ -46,7 +48,7 @@ else
     </div>
 }
 <button class="btn btn-secondary" disabled="@_busy" onclick="@(async () => await RefreshSecrets())">Opdatér</button>
-<NavLink class="btn btn-primary" disabled="@_busy" href="/vault/create">Opret</NavLink>
+<NavLink class="btn btn-primary" disabled="@_busy" href="@Urls.VaultCreate">Opret</NavLink>
 
 @code {
     private bool _busy;
@@ -66,15 +68,14 @@ else
         catch
         {
             errorMessage = "Fejl ved indlæsning af passwords. Kom igen en anden gang.";
-            StateHasChanged();
         }
         finally
         {
             SetBusyState(false);
         }
     }
-
-    private async Task DecryptAndShowSecret(string secretId)
+    
+    private async Task AddToClipboard(string secretId)
     {
         try
         {
@@ -84,16 +85,11 @@ else
                 return;
 
             var decryptedSecret = await SecretService.DecryptSecretContent(secret.Content);
-            var secretToUpdate = _secrets?.FirstOrDefault(x => x.Id == secretId);
-            if (secretToUpdate != null)
-            {
-                secretToUpdate.ContentDecrypted = decryptedSecret;
-                StateHasChanged();
-            }
+            await JsRuntime.InvokeVoidAsync("navigator.clipboard.writeText", decryptedSecret);
         }
         catch
         {
-            errorMessage = "En fejl opstod under dekryptering af password. Prøv igen.";
+            errorMessage = "En fejl opstod under kopiering af password. Prøv igen.";
             StateHasChanged();
         }
         finally
@@ -101,9 +97,15 @@ else
             SetBusyState(false);
         }
     }
-    
+
     private async Task DeleteSecret(string secretId)
     {
+        var secretName = _secrets?.FirstOrDefault(x => x.Id == secretId)?.Name;
+        var confirmed = await JsRuntime.InvokeAsync<bool>(
+            "confirm", $"Er du sikker på, at du vil slette \"{secretName}\"?");
+        if (!confirmed)
+            return;
+        
         try
         {
             SetBusyState(true);
@@ -114,6 +116,23 @@ else
         {
             errorMessage = "En fejl opstod under sletning af password. Prøv igen.";
             StateHasChanged();
+        }
+        finally
+        {
+            SetBusyState(false);
+        }
+    }
+
+    private void UpdateSecret(string secretId)
+    {
+        try
+        {
+            SetBusyState(true);
+            NavigationManager.NavigateTo($"{Urls.VaultEdit}/{secretId}");
+        }
+        catch (Exception)
+        {
+            errorMessage = "En fejl opstod under opdatering af password. Prøv igen.";
         }
         finally
         {

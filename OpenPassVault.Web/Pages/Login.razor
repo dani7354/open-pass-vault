@@ -1,6 +1,4 @@
 @page "/login"
-@using OpenPassVault.Web.Services.Exceptions
-
 @inject NavigationManager NavigationManager
 @inject ApiAuthenticationStateProvider AuthenticationStateProvider
 
@@ -54,7 +52,7 @@
         }
     }
 
-    private async void OnValidSubmit(EditContext editContext)
+    private async Task OnValidSubmit(EditContext editContext)
     {
         var loginFailedMessage = "Forkert email eller password. Prøv igen.";
         
@@ -78,7 +76,6 @@
         finally
         {
             loading = false;
-            StateHasChanged();
         }
         
         if (AuthenticationStateProvider.CurrentUser != null)

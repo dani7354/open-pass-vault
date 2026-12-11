@@ -16,8 +16,6 @@ public class ValidGuidFormatAttribute : ValidationAttribute
             
             if (!Guid.TryParse(valueStr, out _))
                 return false;
-
-            return true;
         }
 
         return true;    
