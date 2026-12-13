@@ -100,14 +100,14 @@ else
 
     private async Task DeleteSecret(string secretId)
     {
-        var secretName = _secrets?.FirstOrDefault(x => x.Id == secretId)?.Name;
-        var confirmed = await JsRuntime.InvokeAsync<bool>(
-            "confirm", $"Er du sikker på, at du vil slette \"{secretName}\"?");
-        if (!confirmed)
-            return;
-        
         try
         {
+            var secretName = _secrets?.FirstOrDefault(x => x.Id == secretId)?.Name;
+            var confirmed = await JsRuntime.InvokeAsync<bool>(
+                "confirm", $"Er du sikker på, at du vil slette \"{secretName}\"?");
+            if (!confirmed)
+                return;
+            
             SetBusyState(true);
             await SecretService.DeleteSecret(secretId);
             await RefreshSecrets();
@@ -142,9 +142,19 @@ else
     
     private async Task RefreshSecrets()
     {
-        SetBusyState(true);
-        _secrets = await SecretService.ListSecrets();
-        SetBusyState(false);
+        try
+        {
+            SetBusyState(true);
+            _secrets = await SecretService.ListSecrets();
+        }
+        catch (Exception e)
+        {
+            errorMessage = $"Failed to refresh secrets: {e.Message}";
+        }
+        finally
+        {
+            SetBusyState(false);
+        }
     }
     
     private void SetBusyState(bool isBusy)
