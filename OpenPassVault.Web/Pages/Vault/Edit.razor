@@ -23,25 +23,37 @@
     private SecretCreateEditViewModel? model;
     private string? errorMessage; 
 
-    protected override async Task OnInitializedAsync()
+    private Guid? loadedId;
+
+    protected override async Task OnParametersSetAsync()
     {
+        if (!secretId.HasValue)
+        {
+            NavigationManager.NotFound();
+            return;
+        }
+
+        if (loadedId == secretId) return;
+
+        var id = secretId.Value;
+        loadedId = id;
+        model = null;
+        errorMessage = null;
+
         try
         {
-            if (!secretId.HasValue)
-            {
-                NavigationManager.NotFound();
-                return;
-            }
-        
-            var secret = await SecretService.GetSecret(secretId.Value.ToString());
+            var secret = await SecretService.GetSecret(id.ToString());
+            if (id != secretId) return;
+
             if (secret is null)
             {
                 NavigationManager.NotFound();
                 return;
             }
-        
+
             var decryptedSecretContent = await SecretService.DecryptSecretContent(secret.Content);
-        
+            if (id != secretId) return;
+
             model = new SecretCreateEditViewModel
             {
                 ContentPlain = decryptedSecretContent,
@@ -50,13 +62,11 @@
                 Type = secret.Type,
                 Username = secret.Username
             };
-        
-            await base.OnInitializedAsync();
-
         }
         catch (Exception e)
         {
-            errorMessage = $"Failed to load secret with ID {secretId}: {e.Message}";
+            if (id != secretId) return;
+            errorMessage = $"Failed to load secret with ID {id}: {e.Message}";
         }
     }
 
@@ -75,5 +85,4 @@
             errorMessage = $"Failed to update secret with ID {secretId}: {e.Message}";
         }
     }
-    
 }
