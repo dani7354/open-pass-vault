@@ -10,4 +10,6 @@ public static class Urls
     public const string DeleteUser = "/user/delete";
     
     public const string VaultIndex = "/vault";
+    public const string VaultCreate = "/vault/create";
+    public const string VaultEdit = "/vault/edit";
 }

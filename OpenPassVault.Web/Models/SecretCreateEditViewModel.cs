@@ -4,7 +4,7 @@ using OpenPassVault.Shared.Validation.Attributes;
 
 namespace OpenPassVault.Web.Models;
 
-public class SecretCreateViewModel
+public class SecretCreateEditViewModel
 {
     [Required(ErrorMessage = ErrorMessages.Required),
      MaxLength(SecretFieldLengths.NameMaxLength, ErrorMessage = ErrorMessages.MaxLength)]

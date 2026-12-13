@@ -99,7 +99,6 @@
         {
             errorMessage = "Opdatering af brugerinfo mislykkedes. Prøv igen.";
             model = await AuthService.RefreshEditUserViewModel(model);
-            StateHasChanged();
         }
         finally
         {
